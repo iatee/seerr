@@ -31,6 +31,7 @@ const messages = defineMessages('notifications.agents.webpush', {
   issueReopened: 'The {issueType} was reopened by {userName}.',
   viewIssue: 'View Issue',
   viewMedia: 'View Media',
+  viewQuotaRequest: 'View Limit Request',
 });
 
 interface PushNotificationPayload {
@@ -95,6 +96,8 @@ class WebPushAgent
     let message: string | undefined;
     switch (type) {
       case Notification.TEST_NOTIFICATION:
+      case Notification.QUOTA_REQUEST_PENDING:
+      case Notification.QUOTA_REQUEST_RESOLVED:
         message = payload.message;
         break;
       case Notification.MEDIA_AUTO_REQUESTED:
@@ -172,15 +175,23 @@ class WebPushAgent
         };
     }
 
-    const actionUrl = payload.issue
-      ? `/issues/${payload.issue.id}`
-      : payload.media
-        ? `/${payload.media.mediaType}/${payload.media.tmdbId}`
-        : undefined;
+    const actionUrl = payload.quotaRequest
+      ? type === Notification.QUOTA_REQUEST_PENDING
+        ? '/users/quota-requests'
+        : '/profile'
+      : payload.issue
+        ? `/issues/${payload.issue.id}`
+        : payload.media
+          ? `/${payload.media.mediaType}/${payload.media.tmdbId}`
+          : undefined;
 
     const actionUrlTitle = actionUrl
       ? intl.formatMessage(
-          payload.issue ? messages.viewIssue : messages.viewMedia
+          payload.quotaRequest
+            ? messages.viewQuotaRequest
+            : payload.issue
+              ? messages.viewIssue
+              : messages.viewMedia
         )
       : undefined;
 

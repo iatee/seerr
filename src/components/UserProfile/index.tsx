@@ -2,6 +2,7 @@ import ImageFader from '@app/components/Common/ImageFader';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import ProgressCircle from '@app/components/Common/ProgressCircle';
+import QuotaRequestModal from '@app/components/QuotaRequestModal';
 import RequestCard from '@app/components/RequestCard';
 import Slider from '@app/components/Slider';
 import TmdbTitleCard from '@app/components/TitleCard/TmdbTitleCard';
@@ -10,7 +11,9 @@ import { Permission, UserType, useUser } from '@app/hooks/useUser';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
 import { ArrowRightCircleIcon } from '@heroicons/react/24/outline';
+import { QuotaRequestType } from '@server/constants/quotaRequest';
 import type { WatchlistResponse } from '@server/interfaces/api/discoverInterfaces';
+import type { QuotaRequestResultsResponse } from '@server/interfaces/api/quotaRequestInterfaces';
 import type {
   QuotaResponse,
   UserRequestsResponse,
@@ -38,6 +41,8 @@ const messages = defineMessages('components.UserProfile', {
   localWatchlist: "{username}'s Watchlist",
   emptywatchlist:
     'Media added to your <PlexWatchlistSupportLink>Plex Watchlist</PlexWatchlistSupportLink> will appear here.',
+  requestHigherLimit: 'Request higher limit',
+  higherLimitPending: 'Higher limit requested ({limit})',
 });
 
 type MediaTitle = MovieDetails | TvDetails;
@@ -73,6 +78,49 @@ const UserProfile = () => {
       ? `/api/v1/user/${user.id}/quota`
       : null
   );
+  const isOwnProfile = !!user && user.id === currentUser?.id;
+  const { data: ownQuotaRequests, mutate: revalidateQuotaRequests } =
+    useSWR<QuotaRequestResultsResponse>(
+      isOwnProfile ? '/api/v1/quotaRequest?filter=pending&take=10' : null
+    );
+  const [quotaRequestType, setQuotaRequestType] =
+    useState<QuotaRequestType | null>(null);
+
+  useEffect(() => {
+    if (
+      router.query.requestLimit === QuotaRequestType.MOVIE ||
+      router.query.requestLimit === QuotaRequestType.TV
+    ) {
+      setQuotaRequestType(router.query.requestLimit as QuotaRequestType);
+    }
+  }, [router.query.requestLimit]);
+
+  const renderQuotaRequestAction = (type: QuotaRequestType) => {
+    const status = type === QuotaRequestType.MOVIE ? quota?.movie : quota?.tv;
+    if (!isOwnProfile || !status?.limit) {
+      return null;
+    }
+    const pending = ownQuotaRequests?.results.find((r) => r.type === type);
+    if (pending) {
+      return (
+        <div className="mt-2 text-xs text-gray-400">
+          {intl.formatMessage(messages.higherLimitPending, {
+            limit: pending.requestedLimit,
+          })}
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className="mt-2 text-xs text-indigo-400 transition duration-150 hover:text-indigo-300 hover:underline"
+        onClick={() => setQuotaRequestType(type)}
+      >
+        {intl.formatMessage(messages.requestHigherLimit)}
+      </button>
+    );
+  };
+
   const { data: watchData, error: watchDataError } =
     useSWR<UserWatchDataResponse>(
       user?.userType === UserType.PLEX &&
@@ -226,6 +274,7 @@ const UserProfile = () => {
                     </span>
                   )}
                 </dd>
+                {renderQuotaRequestAction(QuotaRequestType.MOVIE)}
               </div>
               <div
                 className={`overflow-hidden rounded-lg bg-gray-800/50 px-4 py-5 shadow ring-1 ${
@@ -281,8 +330,24 @@ const UserProfile = () => {
                     </span>
                   )}
                 </dd>
+                {renderQuotaRequestAction(QuotaRequestType.TV)}
               </div>
             </dl>
+            {quotaRequestType && (
+              <QuotaRequestModal
+                type={quotaRequestType}
+                quota={
+                  quotaRequestType === QuotaRequestType.MOVIE
+                    ? quota.movie
+                    : quota.tv
+                }
+                onClose={() => setQuotaRequestType(null)}
+                onComplete={() => {
+                  setQuotaRequestType(null);
+                  revalidateQuotaRequests();
+                }}
+              />
+            )}
           </div>
         )}
       {(user.id === currentUser?.id ||

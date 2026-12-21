@@ -64,6 +64,18 @@ const messages = defineMessages('components.NotificationTypeSelector', {
   mediaautorequested: 'Request Automatically Submitted',
   mediaautorequestedDescription:
     'Get notified when new media requests are automatically submitted for items on Your Watchlist.',
+  quotarequestpending: 'Limit Increase Requested',
+  quotarequestpendingDescription:
+    'Send notifications when users ask for a higher request limit.',
+  userquotarequestpendingDescription:
+    'Get notified when other users ask for a higher request limit.',
+  quotarequestresolved: 'Limit Increase Approved or Declined',
+  quotarequestresolvedDescription:
+    'Send notifications when requests for a higher limit are approved or declined.',
+  userquotarequestresolvedDescription:
+    'Get notified when your request for a higher limit is approved or declined.',
+  adminquotarequestresolvedDescription:
+    'Get notified when other users approve or decline requests for a higher limit.',
 });
 
 export const hasNotificationType = (
@@ -106,6 +118,8 @@ export enum Notification {
   ISSUE_RESOLVED = 1024,
   ISSUE_REOPENED = 2048,
   MEDIA_AUTO_REQUESTED = 4096,
+  QUOTA_REQUEST_PENDING = 8192,
+  QUOTA_REQUEST_RESOLVED = 16384,
 }
 
 export const ALL_NOTIFICATIONS = Object.values(Notification)
@@ -354,6 +368,31 @@ const NotificationTypeSelector = ({
           }),
         hasNotifyUser:
           !user || hasPermission(Permission.MANAGE_ISSUES) ? false : true,
+      },
+      {
+        id: 'quota-request-pending',
+        name: intl.formatMessage(messages.quotarequestpending),
+        description: intl.formatMessage(
+          user
+            ? messages.userquotarequestpendingDescription
+            : messages.quotarequestpendingDescription
+        ),
+        value: Notification.QUOTA_REQUEST_PENDING,
+        hidden: user && !hasPermission(Permission.MANAGE_USERS),
+        hasNotifyUser: false,
+      },
+      {
+        id: 'quota-request-resolved',
+        name: intl.formatMessage(messages.quotarequestresolved),
+        description: intl.formatMessage(
+          user
+            ? hasPermission(Permission.MANAGE_USERS)
+              ? messages.adminquotarequestresolvedDescription
+              : messages.userquotarequestresolvedDescription
+            : messages.quotarequestresolvedDescription
+        ),
+        value: Notification.QUOTA_REQUEST_RESOLVED,
+        hasNotifyUser: !user || !hasPermission(Permission.MANAGE_USERS),
       },
     ];
 

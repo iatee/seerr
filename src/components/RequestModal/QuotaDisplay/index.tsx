@@ -19,6 +19,8 @@ const messages = defineMessages('components.RequestModal.QuotaDisplay', {
     'You can view a summary of your request limits on your <ProfileLink>profile page</ProfileLink>.',
   quotaLinkUser:
     "You can view a summary of this user's request limits on their <ProfileLink>profile page</ProfileLink>.",
+  requestHigherLimit:
+    'Need more? <RequestLink>Request a higher limit</RequestLink>.',
   movie: 'movie',
   season: 'season',
   notenoughseasonrequests: 'Not enough season requests remaining',
@@ -140,6 +142,20 @@ const QuotaDisplay = ({
               }
             )}
           </div>
+          {!userOverride && !!quota?.limit && (
+            <div className="mt-2">
+              {intl.formatMessage(messages.requestHigherLimit, {
+                RequestLink: (msg: React.ReactNode) => (
+                  <Link
+                    href={`/profile?requestLimit=${mediaType}`}
+                    className="text-white transition duration-300 hover:underline"
+                  >
+                    {msg}
+                  </Link>
+                ),
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

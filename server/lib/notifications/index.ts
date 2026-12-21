@@ -17,6 +17,8 @@ export enum Notification {
   ISSUE_RESOLVED = 1024,
   ISSUE_REOPENED = 2048,
   MEDIA_AUTO_REQUESTED = 4096,
+  QUOTA_REQUEST_PENDING = 8192,
+  QUOTA_REQUEST_RESOLVED = 16384,
 }
 
 export const hasNotificationType = (
@@ -59,6 +61,9 @@ export const getAdminPermission = (type: Notification): Permission => {
     case Notification.ISSUE_RESOLVED:
     case Notification.ISSUE_REOPENED:
       return Permission.MANAGE_ISSUES;
+    case Notification.QUOTA_REQUEST_PENDING:
+    case Notification.QUOTA_REQUEST_RESOLVED:
+      return Permission.MANAGE_USERS;
     default:
       return Permission.ADMIN;
   }
@@ -85,7 +90,12 @@ export const shouldSendAdminNotification = (
     // Check if the user resolved/reopened this issue
     ((type !== Notification.ISSUE_RESOLVED &&
       type !== Notification.ISSUE_REOPENED) ||
-      user.id !== payload.issue?.modifiedBy?.id)
+      user.id !== payload.issue?.modifiedBy?.id) &&
+    // Check if the user submitted or resolved this quota request
+    (type !== Notification.QUOTA_REQUEST_PENDING ||
+      user.id !== payload.quotaRequest?.requestedBy.id) &&
+    (type !== Notification.QUOTA_REQUEST_RESOLVED ||
+      user.id !== payload.quotaRequest?.modifiedBy?.id)
   );
 };
 

@@ -32,6 +32,7 @@ import {
   UserPlusIcon,
 } from '@heroicons/react/24/solid';
 import { MediaServerType } from '@server/constants/server';
+import type { QuotaRequestCountResponse } from '@server/interfaces/api/quotaRequestInterfaces';
 import type { UserResultsResponse } from '@server/interfaces/api/userInterfaces';
 import { hasPermission } from '@server/lib/permissions';
 import axios from 'axios';
@@ -66,6 +67,8 @@ const messages = defineMessages('components.UserList', {
   localuser: 'Local User',
   mediaServerUser: '{mediaServerName} User',
   createlocaluser: 'Create Local User',
+  pendingQuotaRequests:
+    '{count, plural, one {# user wants} other {# users want}} a higher request limit. <ReviewLink>Review</ReviewLink>',
   creating: 'Creating…',
   create: 'Create',
   validationpasswordminchars:
@@ -118,6 +121,10 @@ const UserList = () => {
   const [searchInput, searchQuery, setSearchInput] = useDebouncedState<string>(
     '',
     300
+  );
+
+  const { data: quotaRequestCount } = useSWR<QuotaRequestCountResponse>(
+    '/api/v1/quotaRequest/count'
   );
 
   const page = router.query.page ? Number(router.query.page) : 1;
@@ -643,6 +650,22 @@ const UserList = () => {
         )}
       </Transition>
 
+      {!!quotaRequestCount?.pending && (
+        <Alert
+          type="info"
+          title={intl.formatMessage(messages.pendingQuotaRequests, {
+            count: quotaRequestCount.pending,
+            ReviewLink: (msg: React.ReactNode) => (
+              <Link
+                href="/users/quota-requests"
+                className="font-semibold text-white hover:underline"
+              >
+                {msg}
+              </Link>
+            ),
+          })}
+        />
+      )}
       <div className="flex flex-col justify-between lg:flex-row lg:items-end">
         <Header>{intl.formatMessage(messages.userlist)}</Header>
         <div className="mt-2 flex flex-grow flex-col lg:flex-grow-0 lg:flex-row">

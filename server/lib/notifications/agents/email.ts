@@ -123,6 +123,34 @@ class EmailAgent
       };
     }
 
+    if (payload.quotaRequest) {
+      const isPending = type === Notification.QUOTA_REQUEST_PENDING;
+      return {
+        template: path.join(
+          __dirname,
+          '../../../templates/email/quota-request'
+        ),
+        message: {
+          to: recipientEmail,
+        },
+        locals: {
+          event: payload.event,
+          subject: payload.subject,
+          body: payload.message,
+          extra: payload.extra ?? [],
+          actionUrl: applicationUrl
+            ? `${applicationUrl}${isPending ? '/users/quota-requests' : '/profile'}`
+            : undefined,
+          actionTitle: `Open ${applicationTitle}`,
+          applicationUrl,
+          applicationTitle,
+          logoUrl,
+          recipientName,
+          recipientEmail,
+        },
+      };
+    }
+
     const mediaType = payload.media
       ? payload.media.mediaType === MediaType.MOVIE
         ? intl.formatMessage(globalMessages.movie)
